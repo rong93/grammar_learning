@@ -26,8 +26,38 @@
       line-height: 1.5;
     }
 
+    .app {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      min-height: 100vh;
+    }
+
+    aside {
+      padding: 28px 16px;
+      background: var(--card);
+      border-right: 1px solid var(--line);
+    }
+
+    aside nav {
+      display: grid;
+      gap: 8px;
+    }
+
+    aside button {
+      width: 100%;
+      color: var(--ink);
+      background: transparent;
+      border-radius: 10px;
+      text-align: left;
+    }
+
+    aside button[aria-pressed="true"] {
+      color: var(--accent-ink);
+      background: var(--accent);
+    }
+
     main {
-      width: min(880px, calc(100% - 32px));
+      width: min(880px, calc(100% - 48px));
       margin: 0 auto;
       padding: 40px 0 64px;
     }
@@ -169,41 +199,68 @@
       font-size: 14px;
     }
 
+    @media (max-width: 720px) {
+      .app { grid-template-columns: 1fr; }
+      aside { border-right: 0; border-bottom: 1px solid var(--line); }
+      aside nav { display: flex; }
+      aside button { width: auto; }
+    }
+
     @media (max-width: 640px) {
       .row { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
-  <main>
-    <h1>文法提示詞</h1>
-    <p class="lead">貼上句子或文法，複製下面的提示詞給 AI，用它來學。</p>
-    <form>
-      <label>
-        內容
-        <textarea id="content" placeholder="貼上句子或文法"></textarea>
-      </label>
-      <div class="row">
-        <div class="field">
-          類型
-          <div id="kindChoices" class="choices"></div>
+  <div class="app">
+    <aside>
+      <nav id="nav">
+        <button type="button" data-page="grammar" aria-pressed="true">文法提示詞</button>
+        <button type="button" data-page="briefing" aria-pressed="false">每日情報</button>
+      </nav>
+    </aside>
+    <main>
+      <section data-page-panel="grammar">
+        <h1>文法提示詞</h1>
+        <p class="lead">貼上句子或文法，複製下面的提示詞給 AI，用它來學。</p>
+        <form>
+          <label>
+            內容
+            <textarea id="content" placeholder="貼上句子或文法"></textarea>
+          </label>
+          <div class="row">
+            <div class="field">
+              類型
+              <div id="kindChoices" class="choices"></div>
+            </div>
+            <div class="field">
+              語言
+              <div id="languageChoices" class="choices"></div>
+            </div>
+          </div>
+          <div class="field">
+            等級
+            <div id="levelChoices" class="choices"></div>
+            <span class="hint">只影響會附例句的區塊</span>
+          </div>
+        </form>
+        <div class="toolbar">
+          <button id="copyAll" type="button" disabled>全部複製</button>
         </div>
-        <div class="field">
-          語言
-          <div id="languageChoices" class="choices"></div>
+        <section id="cards"></section>
+      </section>
+      <section data-page-panel="briefing" hidden>
+        <h1>每日專屬技術與產業情報</h1>
+        <p class="lead">複製這段提示詞，貼給 AI，用來整理過去 24 小時的更新。</p>
+        <div class="toolbar">
+          <button id="copyBriefing" type="button">複製</button>
         </div>
-      </div>
-      <div class="field">
-        等級
-        <div id="levelChoices" class="choices"></div>
-        <span class="hint">只影響會附例句的區塊</span>
-      </div>
-    </form>
-    <div class="toolbar">
-      <button id="copyAll" type="button" disabled>全部複製</button>
-    </div>
-    <section id="cards"></section>
-  </main>
+        <article>
+          <pre id="briefingText"></pre>
+        </article>
+      </section>
+    </main>
+  </div>
   <script>
     const kinds = [
       { id: "sentence", label: "句子" },
@@ -461,6 +518,47 @@
       const parts = [...cardsEl.querySelectorAll("button")].map((button) => button.dataset.prompt);
       copyAll.dataset.prompt = parts.join("\n\n");
       markCopied(copyAll);
+    });
+
+    const briefingPrompt = `【每日專屬技術與產業情報】
+請幫我搜尋並整理過去 24 小時內，與以下領域相關的重要更新、技術文章或資安通報。如果某個分類沒有值得關注的新消息，直接寫「無重要更新」即可，不需要硬湊：
+
+核心後端與資料庫： Node.js、TypeScript、Fastify、Drizzle ORM、MySQL、Oracle 的重大版本發布、高風險資安漏洞（CVE）或實用架構文章。
+
+DevOps 與容器安全： Docker、Kubernetes、GitLab CI 的重要安全修補或自動化流程最佳實踐。
+
+航空業數位與系統： 航空業 IT 系統（航務簽派、航班資料交換、燃油管理）、IATA 數據標準或航空公司數位轉型的最新案例。
+
+AI 開發工作流： Cursor、AI Coding Agent 或自動化 API 測試/文件生成的重大新功能。
+
+輸出要求： 條列式呈現，每則用 2～3 句話總結重點與「對後端開發/系統維護的實際影響」，並附上來源。`;
+
+    const briefingText = document.querySelector("#briefingText");
+    const copyBriefing = document.querySelector("#copyBriefing");
+    briefingText.textContent = briefingPrompt;
+    copyBriefing.dataset.prompt = briefingPrompt;
+
+    // 切到這個分頁，sidebar 只留下被點的那顆。
+    // page = "briefing"
+    function showPage(page) {
+      for (const item of document.querySelectorAll("#nav button")) {
+        item.setAttribute("aria-pressed", String(item.dataset.page === page));
+      }
+      for (const panel of document.querySelectorAll("[data-page-panel]")) {
+        panel.hidden = panel.dataset.pagePanel !== page;
+      }
+    }
+
+    document.querySelector("#nav").addEventListener("click", (event) => {
+      const button = event.target.closest("button");
+      if (!button) {
+        return;
+      }
+      showPage(button.dataset.page);
+    });
+
+    copyBriefing.addEventListener("click", () => {
+      markCopied(copyBriefing);
     });
 
     syncLevels();
