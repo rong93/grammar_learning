@@ -217,6 +217,7 @@
       <nav id="nav">
         <button type="button" data-page="grammar" aria-pressed="true">文法提示詞</button>
         <button type="button" data-page="briefing" aria-pressed="false">每日情報</button>
+        <button type="button" data-page="chat" aria-pressed="false">聊天話題</button>
       </nav>
     </aside>
     <main>
@@ -257,6 +258,16 @@
         </div>
         <article>
           <pre id="briefingText"></pre>
+        </article>
+      </section>
+      <section data-page-panel="chat" hidden>
+        <h1>聊天話題</h1>
+        <p class="lead">複製這段提示詞，貼給 AI，用來整理最近可以聊的內容。</p>
+        <div class="toolbar">
+          <button id="copyChat" type="button">複製</button>
+        </div>
+        <article>
+          <pre id="chatText"></pre>
         </article>
       </section>
     </main>
@@ -559,6 +570,22 @@ AI 開發工作流： Cursor、AI Coding Agent 或自動化 API 測試/文件生
 
     copyBriefing.addEventListener("click", () => {
       markCopied(copyBriefing);
+    });
+
+    const chatPrompt = `【聊天話題】
+請幫我搜尋並整理今天或最近幾天，一般人聊得起來的新鮮事，大約 5 到 10 則。我要的是可以拿來聊的內容，不要代寫開場白、對話例句，也不要寫「你可以這樣說」。
+
+範圍例如生活、娛樂、運動、社會新鮮事、有趣的新發現。避開太沉重、太專業，或只有很小圈子才懂的消息。不要整理技術文件、資安通報、航空系統或開發工具這類專業更新。
+
+輸出要求：條列式呈現。每一則用 2～3 句話說明發生了什麼、哪裡值得聊，並附上來源。話題不夠 5 則就少列，不要硬湊。`;
+
+    const chatText = document.querySelector("#chatText");
+    const copyChat = document.querySelector("#copyChat");
+    chatText.textContent = chatPrompt;
+    copyChat.dataset.prompt = chatPrompt;
+
+    copyChat.addEventListener("click", () => {
+      markCopied(copyChat);
     });
 
     syncLevels();
